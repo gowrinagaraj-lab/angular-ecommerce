@@ -89,6 +89,42 @@
                   {{ order.shippingAddress?.country }}
                 </p>
               </div>
+              @if (order.orderStatus === 'Processing') {
+                <div class="details-section" style="min-width: 280px; flex: 1.5;">
+                  <h4>Courier & Tracking</h4>
+                  <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
+                    <select [(ngModel)]="shipmentDrafts[order._id].provider" class="form-control" (click)="$event.stopPropagation()">
+                      <option value="Manual">Manual courier</option>
+                      <option value="Shiprocket">Shiprocket</option>
+                    </select>
+                    <input [(ngModel)]="shipmentDrafts[order._id].trackingNumber" class="form-control" placeholder="Tracking / AWB number" (click)="$event.stopPropagation()">
+                    <input [(ngModel)]="shipmentDrafts[order._id].estimatedDeliveryDate" type="date" class="form-control" (click)="$event.stopPropagation()">
+                    <input [(ngModel)]="shipmentDrafts[order._id].trackingUrl" type="url" class="form-control" placeholder="Courier tracking URL (optional)" (click)="$event.stopPropagation()">
+                  </div>
+                  <button class="btn btn-primary" style="margin-top: 10px; padding: 6px 12px; font-size: 0.85rem;" (click)="saveShipment(order, $event)" [disabled]="savingShipment">
+                    {{ savingShipment ? 'Saving...' : (order.shipment ? 'Update Shipment' : 'Save Shipment') }}
+                  </button>
+                  @if (order.shipment?.provider === 'Shiprocket') {
+                    <button class="btn btn-outline-primary" style="margin: 10px 0 0 8px; padding: 6px 12px; font-size: 0.85rem;" (click)="syncShipment(order, $event)" [disabled]="syncingShipment">
+                      {{ syncingShipment ? 'Syncing...' : 'Sync Tracking' }}
+                    </button>
+                  }
+                </div>
+              }
+              @if (order.shipment && order.orderStatus !== 'Processing') {
+                <div class="details-section" style="min-width: 230px;">
+                  <h4>Shipment</h4>
+                  <p class="shipping-text"><strong>{{ order.shipment.provider }}</strong> · {{ order.shipment.status }}<br>
+                    AWB: {{ order.shipment.trackingNumber }}
+                    @if (order.shipment.estimatedDeliveryDate) { <br> ETA: {{ order.shipment.estimatedDeliveryDate | date:'mediumDate' }} }
+                  </p>
+                  @if (order.shipment.provider === 'Shiprocket' && order.orderStatus !== 'Delivered') {
+                    <button class="btn btn-outline-primary" style="padding: 6px 12px; font-size: 0.85rem;" (click)="syncShipment(order, $event)" [disabled]="syncingShipment">
+                      {{ syncingShipment ? 'Syncing...' : 'Sync Tracking' }}
+                    </button>
+                  }
+                </div>
+              }
               @if (isAwaitingPayment(order)) {
                 <div class="details-section" style="min-width: 280px; flex: 1.5;">
                   <h4>Order Progress</h4>

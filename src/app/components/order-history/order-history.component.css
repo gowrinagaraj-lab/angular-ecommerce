@@ -128,6 +128,58 @@
   line-height: 1.5;
 }
 
+.tracking-section {
+  min-width: 280px;
+  flex: 1.4;
+}
+
+.tracking-summary {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 0.82rem;
+  color: #475569;
+  margin-bottom: 12px;
+}
+
+.tracking-summary a {
+  color: #2563eb;
+  font-weight: 600;
+}
+
+.tracking-timeline {
+  list-style: none;
+  margin: 0;
+  padding: 0 0 0 12px;
+}
+
+.tracking-timeline li {
+  position: relative;
+  display: flex;
+  gap: 10px;
+  padding: 0 0 14px 12px;
+  border-left: 2px solid #bfdbfe;
+  font-size: 0.8rem;
+  color: #475569;
+}
+
+.tracking-timeline li:last-child { border-left-color: transparent; }
+
+.timeline-dot {
+  position: absolute;
+  left: -6px;
+  top: 2px;
+  width: 10px;
+  height: 10px;
+  background: #2563eb;
+  border: 2px solid #eff6ff;
+  border-radius: 50%;
+}
+
+.tracking-timeline strong { color: #1e3a8a; }
+.tracking-timeline p { margin: 2px 0; }
+.tracking-timeline small { color: #64748b; }
+
 /* Review status buttons */
 .btn-write-review {
   margin-left: 8px;

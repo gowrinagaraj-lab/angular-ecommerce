@@ -2,7 +2,7 @@ import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { FormsModule } from '@angular/forms';
-import { OrderService, Order } from '../../services/order.service';
+import { OrderService, Order, OrderTracking } from '../../services/order.service';
 import { TableModule } from 'primeng/table';
 import { ButtonModule } from 'primeng/button';
 import { InputTextModule } from 'primeng/inputtext';
@@ -25,6 +25,8 @@ export class OrderHistoryComponent implements OnInit {
   error = '';
   expandedOrderId: string | null = null;
   otpInput: any;
+  trackingByOrderId: Record<string, OrderTracking> = {};
+  trackingLoading: Record<string, boolean> = {};
 
   // Expose helper to template
   getMediaUrl = getMediaUrl;
@@ -53,6 +55,7 @@ export class OrderHistoryComponent implements OnInit {
   ) { }
 
   ngOnInit(): void {
+   
     this.cols = [
       { field: 'sNo', header: 'S.No' },
       { field: '_id', header: 'Order ID' },
@@ -177,8 +180,25 @@ export class OrderHistoryComponent implements OnInit {
   }
 
   toggleDetails(orderId: string): void {
+    
     this.expandedOrderId = this.expandedOrderId === orderId ? null : orderId;
     this.otpInput = '';
+    if (this.expandedOrderId === orderId && !this.trackingByOrderId[orderId]) {
+      this.loadTracking(orderId);
+    }
+  }
+
+  loadTracking(orderId: string): void {
+    this.trackingLoading[orderId] = true;
+    this.orderService.getTracking(orderId).subscribe({
+      next: (res) => {
+        this.trackingByOrderId[orderId] = res.data;
+        this.trackingLoading[orderId] = false;
+      },
+      error: () => {
+        this.trackingLoading[orderId] = false;
+      }
+    });
   }
 
   statusClass(status: string | undefined): string {

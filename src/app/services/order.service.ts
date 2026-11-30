@@ -32,6 +32,30 @@ export interface OrderItem {
   subtotal: number;
 }
 
+export interface TrackingEvent {
+  status: string;
+  description: string;
+  location?: string;
+  occurredAt: string;
+}
+
+export interface Shipment {
+  provider: 'Manual' | 'Shiprocket';
+  trackingNumber: string;
+  trackingUrl?: string;
+  status: string;
+  estimatedDeliveryDate?: string;
+  lastSyncedAt?: string;
+  events: TrackingEvent[];
+}
+
+export interface OrderTracking {
+  orderId: string;
+  orderStatus: string;
+  shipment: Shipment | null;
+  timeline: TrackingEvent[];
+}
+
 export interface Order {
   _id: string;
   items: OrderItem[];
@@ -42,6 +66,8 @@ export interface Order {
   totalAmount: number;
   createdAt: string;
   user?: { _id: string, name: string, email: string };
+  shipment?: Shipment;
+  statusTimeline?: TrackingEvent[];
 }
 
 export interface OrdersResponse {
@@ -86,6 +112,23 @@ export class OrderService {
   // PATCH /api/orders/:id/status - admin: Pending -> Processing (COD) or Processing -> Shipped
   updateOrderStatus(orderId: string, orderStatus: 'Processing' | 'Shipped'): Observable<OrderResponse> {
     return this.http.patch<OrderResponse>(`${this.apiUrl}/${orderId}/status`, { orderStatus });
+  }
+
+  // PATCH /api/orders/:id/shipment - admin assigns a courier and tracking number
+  assignShipment(orderId: string, payload: {
+    provider: 'Manual' | 'Shiprocket'; trackingNumber: string; trackingUrl?: string; estimatedDeliveryDate?: string;
+  }): Observable<OrderResponse> {
+    return this.http.patch<OrderResponse>(`${this.apiUrl}/${orderId}/shipment`, payload);
+  }
+
+  // POST /api/orders/:id/shipment/sync - admin refreshes Shiprocket tracking
+  syncShipment(orderId: string): Observable<OrderResponse> {
+    return this.http.post<OrderResponse>(`${this.apiUrl}/${orderId}/shipment/sync`, {});
+  }
+
+  // GET /api/orders/:id/tracking - owner or admin
+  getTracking(orderId: string): Observable<{ success: boolean; data: OrderTracking }> {
+    return this.http.get<{ success: boolean; data: OrderTracking }>(`${this.apiUrl}/${orderId}/tracking`);
   }
 
   // PATCH /api/orders/:id/cancel

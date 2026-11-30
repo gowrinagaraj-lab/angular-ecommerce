@@ -23,7 +23,10 @@ export class AdminOrdersComponent implements OnInit {
   generatingOtp = false;
   verifyingOtp = false;
   updatingStatus = false;
+  savingShipment = false;
+  syncingShipment = false;
   otpInput = '';
+  shipmentDrafts: Record<string, { provider: 'Manual' | 'Shiprocket'; trackingNumber: string; trackingUrl: string; estimatedDeliveryDate: string }> = {};
 
   constructor(private orderService: OrderService) {}
 
@@ -50,6 +53,7 @@ export class AdminOrdersComponent implements OnInit {
           sNo: index + 1,
           totalItems: order.items ? order.items.length : 0
         }));
+        this.orders.forEach((order) => this.shipmentDraft(order));
         this.loading = false;
       },
       error: (err) => {
@@ -95,6 +99,56 @@ export class AdminOrdersComponent implements OnInit {
 
   isAwaitingPayment(order: Order): boolean {
     return this.isOnlinePayment(order) && (order.orderStatus || 'Pending') === 'Pending' && order.paymentStatus !== 'Paid';
+  }
+
+  shipmentDraft(order: Order): { provider: 'Manual' | 'Shiprocket'; trackingNumber: string; trackingUrl: string; estimatedDeliveryDate: string } {
+    if (!this.shipmentDrafts[order._id]) {
+      this.shipmentDrafts[order._id] = {
+        provider: order.shipment?.provider || 'Manual',
+        trackingNumber: order.shipment?.trackingNumber || '',
+        trackingUrl: order.shipment?.trackingUrl || '',
+        estimatedDeliveryDate: order.shipment?.estimatedDeliveryDate?.slice(0, 10) || ''
+      };
+    }
+    return this.shipmentDrafts[order._id];
+  }
+
+  saveShipment(order: Order, event: Event): void {
+    event.stopPropagation();
+    const draft = this.shipmentDraft(order);
+    if (!draft.trackingNumber.trim()) {
+      alert('Enter a tracking number before saving shipment details.');
+      return;
+    }
+    this.savingShipment = true;
+    this.orderService.assignShipment(order._id, draft).subscribe({
+      next: (res) => {
+        this.savingShipment = false;
+        order.shipment = res.data?.shipment;
+        alert(res.message || 'Shipment tracking details saved');
+      },
+      error: (err) => {
+        this.savingShipment = false;
+        alert(err.error?.message || 'Failed to save shipment details');
+      }
+    });
+  }
+
+  syncShipment(order: Order, event: Event): void {
+    event.stopPropagation();
+    this.syncingShipment = true;
+    this.orderService.syncShipment(order._id).subscribe({
+      next: (res) => {
+        this.syncingShipment = false;
+        order.shipment = res.data?.shipment;
+        order.orderStatus = res.data?.orderStatus || order.orderStatus;
+        alert(res.message || 'Shipment tracking synchronized');
+      },
+      error: (err) => {
+        this.syncingShipment = false;
+        alert(err.error?.message || 'Failed to synchronize shipment');
+      }
+    });
   }
 
   updateStatus(order: Order, event: Event): void {

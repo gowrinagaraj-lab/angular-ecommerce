@@ -50,6 +50,7 @@
             <button type="button" pButton pRipple [pRowToggler]="order"
               class="p-button-text p-button-rounded p-button-plain"
               [icon]="expanded ? 'pi pi-chevron-down' : 'pi pi-chevron-right'"
+              (click)="toggleDetails(order._id)"
               style="background: transparent; border: none; color: #555; cursor: pointer;"></button>
           </td>
           <td>{{ order.sNo }}</td>
@@ -97,6 +98,44 @@
                   {{ order.shippingAddress?.state }} - {{ order.shippingAddress?.pincode }},
                   {{ order.shippingAddress?.country }}
                 </p>
+              </div>
+              <div class="details-section tracking-section">
+                <h4>Delivery Tracking</h4>
+                @if (trackingLoading[order._id]) {
+                  <p class="shipping-text">Loading delivery updates...</p>
+                } @else {
+                  @if (trackingByOrderId[order._id]; as tracking) {
+                    @if (tracking.shipment; as shipment) {
+                      <div class="tracking-summary">
+                        <strong>{{ shipment.provider }} · {{ shipment.status }}</strong>
+                        <span>Tracking: {{ shipment.trackingNumber }}</span>
+                        @if (shipment.estimatedDeliveryDate) {
+                          <span>Estimated delivery: {{ shipment.estimatedDeliveryDate | date:'mediumDate' }}</span>
+                        }
+                        @if (shipment.trackingUrl) {
+                          <a [href]="shipment.trackingUrl" target="_blank" rel="noopener">Open courier tracking</a>
+                        }
+                      </div>
+                    } @else {
+                      <p class="shipping-text">Tracking details will appear once your order is handed to the courier.</p>
+                    }
+                    <ol class="tracking-timeline">
+                      @for (event of tracking.timeline; track event.status + event.occurredAt + event.description) {
+                        <li>
+                          <span class="timeline-dot"></span>
+                          <div>
+                            <strong>{{ event.status }}</strong>
+                            <p>{{ event.description }}</p>
+                            @if (event.location) { <small>{{ event.location }} · </small> }
+                            <small>{{ event.occurredAt | date:'medium' }}</small>
+                          </div>
+                        </li>
+                      }
+                    </ol>
+                  } @else {
+                    <p class="shipping-text">Delivery tracking is temporarily unavailable.</p>
+                  }
+                }
               </div>
 
               @if (order.orderStatus !== 'Delivered' && order.orderStatus !== 'Cancelled' && order.orderStatus !==
